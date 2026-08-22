@@ -31,7 +31,10 @@ var rss = function(req, res) {
 
 /** helpers **/
 
-// must have downloaded a country-level geoip dat file ahead of time
+// must have downloaded a country-level geoip dat file ahead of time.
+// geoip-lite resolves its data directory from this global, which has to be set
+// before the module is required. data/ is filled by scripts/fetch-geoip.js.
+global.geodatadir = require('path').join(__dirname, 'data');
 var geoip = require('geoip-lite');
 
 var findCountry = function(req) {

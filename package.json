@@ -4,6 +4,13 @@
   "private": true,
   "description": "Web app for isitchristmas.com.",
   "main": "app.js",
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "start": "node app.js",
+    "heroku-postbuild": "node scripts/fetch-geoip.js"
+  },
   "repository": {
     "type": "git",
     "url": "git://github.com/isitchristmas/web.git"
@@ -29,5 +36,8 @@
     "moment-timezone": "*",
     "optimist": "*",
     "serve-favicon": "^2.5.0"
+  },
+  "devDependencies": {
+    "@aws-sdk/client-s3": "^3.1116.0"
   }
 }
