@@ -68,7 +68,7 @@ var express = require('express'),
 require('date-utils'); // date helpers
 
 var app = express(),
-    config = require('./config')[app.get('env')];
+    config = require('./config');
 
 app.enable('trust proxy')
   .set('view engine', 'html')
