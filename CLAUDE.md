@@ -18,8 +18,8 @@ NODE_ENV=development npm start
 # Run with custom port
 node app.js -p 3000
 
-# Production (uses forever process manager)
-NODE_ENV=production forever start app.js -p 2000
+# Rebuild the GeoIP .dat files from a Maxmind CSV zip (once a year)
+npm run build:geoip -- ~/Downloads/GeoIP2-Country-CSV_20261224.zip
 ```
 
 No test or lint commands exist.
@@ -64,6 +64,7 @@ place, since a PaaS has no step in which to do that.
 | `LOG_DEBUG` | false | |
 | `IFTTT_KEY` | unset | If unset, `api.js` leaves the IFTTT endpoints unauthenticated. |
 | `IFTTT_DEBUG` | true | false in production |
+| `CANONICAL_HOST` | unset | Production only. Set to `isitchristmas.com` to redirect other hosts (e.g. `www.`) to it. Leave unset on a `herokuapp.com` deploy. |
 
 Booleans accept `true`/`1`/`yes`/`on`, case-insensitively. An empty value falls
 back to the default rather than reading as false.
@@ -76,11 +77,26 @@ Country override: append `?country=XX` query param (e.g., `?country=FR`).
 
 ## GeoIP Data
 
-The app requires binary `.dat` files in `data/` directory. See `data/README.md` for update instructions involving Maxmind GeoIP2 CSVs and geoip-lite's update script.
+The app needs `data/geoip-country.dat` and `data/geoip-country6.dat`. They're
+gitignored, built from paid Maxmind data, and fetched from a private S3 bucket
+at build time by `scripts/fetch-geoip.js`. `scripts/build-geoip.js` rebuilds
+them from a Maxmind CSV zip. See `data/README.md`.
+
+`geoip-lite` is pinned to `^1.3.5` deliberately. 2.x is available, but the
+`.dat` files sitting in S3 were built for 1.x, so upgrading means rebuilding
+and re-uploading them first.
+
+`npm audit` reports three advisories in `ip-address`, a geoip-lite dependency.
+They aren't reachable here: `ip-address` appears nowhere in geoip-lite's
+runtime lookup path (`lib/`), only in its update script, which we don't use --
+`scripts/build-geoip.js` replaced it, and it parses trusted Maxmind CSVs at
+build time rather than anything user-supplied.
 
 ## Deployment
 
-Uses Fabric (`deploy/fabfile.py`) with:
-- Two Node instances on ports 2000/2001 behind nginx
-- forever process manager
-- Keeps last 5 versions
+Deploys to Heroku. `Procfile` runs `node app.js`; `heroku-postbuild` fetches
+the GeoIP data into the slug during the build, so there's no runtime download.
+
+The app handles what nginx used to do, since there's no proxy in front of it
+anymore: http to https, `CANONICAL_HOST` redirects, and the HSTS header. Static
+files under `public/` are served by `express.static`.

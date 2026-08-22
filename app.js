@@ -1,7 +1,19 @@
 
-// allow port to be passed in via command lne
-var optimist = require('optimist');
-var args = optimist.alias('port', 'p').argv;
+// allow port to be passed in via command line, e.g. -p 3000.
+// this was optimist, whose unmaintained minimist dependency carries a
+// prototype pollution advisory, for a job that's a few lines inline.
+var portArgument = function() {
+  var argv = process.argv;
+
+  for (var i = 2; i < argv.length; i++) {
+    if (argv[i] == "-p" || argv[i] == "--port") return argv[i + 1];
+
+    var match = /^--port=(.+)$/.exec(argv[i]);
+    if (match) return match[1];
+  }
+
+  return null;
+};
 
 var index = function(req, res) {
   var country = findCountry(req);
@@ -40,8 +52,13 @@ var geoip = require('geoip-lite');
 var findCountry = function(req) {
   if (req.query.country) return req.query.country;
 
-  var forwarded = req.header("X-Forwarded-For");
-  var ip = req.query.ip || forwarded || req.socket.remoteAddress;
+  // X-Forwarded-For is a list once there's more than one proxy in front of
+  // us, and geoip-lite returns null for the whole comma-joined string. With
+  // trust proxy on, req.ip is the leftmost entry -- the actual client.
+  var ip = req.query.ip || req.ip || req.socket.remoteAddress || "";
+
+  // geoip-lite doesn't recognize IPv4-mapped IPv6 addresses.
+  ip = ip.replace(/^::ffff:/, "");
 
   // debug: French IP
   // ip = "193.51.208.14";
@@ -60,17 +77,36 @@ var findCountry = function(req) {
 /** configuration **/
 
 var express = require('express'),
-    http = require('http'),
     dateFormat = require('dateformat'),
     Christmas = require("./public/js/christmas"); // re-use christmas.js
-
-// TODO: is this even used anywhere?
-require('date-utils'); // date helpers
 
 var app = express(),
     config = require('./config');
 
+// nginx did this before the move to a PaaS: send www to the bare domain,
+// send http to https, and set HSTS. There is no nginx in front anymore.
+// CANONICAL_HOST is left unset for a herokuapp.com deploy, where there's no
+// host to redirect to yet.
+var canonicalHost = process.env.CANONICAL_HOST;
+
+var canonical = function(req, res, next) {
+  // http is the whole point locally, so only enforce this in production
+  if (app.get('env') != "production") return next();
+
+  // Heroku terminates TLS at its router and forwards the original scheme
+  var secure = (req.header("X-Forwarded-Proto") || req.protocol) == "https";
+
+  if (secure)
+    res.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains; preload");
+
+  if (!secure || (canonicalHost && req.hostname != canonicalHost))
+    return res.redirect(301, "https://" + (canonicalHost || req.hostname) + req.originalUrl);
+
+  next();
+};
+
 app.enable('trust proxy')
+  .use(canonical)
   .set('view engine', 'html')
   .engine('.xml', require('ejs').__express)
   .engine('.html', require('ejs').__express)
@@ -81,7 +117,7 @@ app.enable('trust proxy')
     res.locals.req = req;
     next();
   })
-  .set('port', parseInt(process.env.PORT || args.port || config.port || 80));
+  .set('port', parseInt(process.env.PORT || portArgument() || config.port, 10));
 
 if (app.get('env') == "development")
   app.use(require('errorhandler')({dumpExceptions: true, showStack: true}))
