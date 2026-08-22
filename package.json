@@ -9,7 +9,8 @@
   },
   "scripts": {
     "start": "node app.js",
-    "heroku-postbuild": "node scripts/fetch-geoip.js"
+    "heroku-postbuild": "node scripts/fetch-geoip.js",
+    "build:geoip": "node scripts/build-geoip.js"
   },
   "repository": {
     "type": "git",
