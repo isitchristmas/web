@@ -329,9 +329,12 @@
     // sockjs server endpoint
     <% if (req.query.streaming) { %>
       var url = "<%= req.query.streaming %>/christmas";
-    <% } else { %>
+    <% } else if (config.streaming.length) { %>
       <% var random = Math.floor(Math.random() * config.streaming.length); %>
       var url = "<%= config.streaming[random] %>/christmas";
+    <% } else { %>
+      // no socket servers configured, so streaming is off
+      var url = null;
     <% } %>
 
     // whether activity is visible to the user
@@ -386,6 +389,9 @@
 /**** basic connection and event management ***/
 
     function connect(host) {
+      // no server to connect to; streaming is disabled
+      if (!host) return;
+
       socket = new SockJS(host, null, {
         protocols_whitelist: transport ? [transport] : default_transports
       });

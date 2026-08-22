@@ -58,7 +58,7 @@ place, since a PaaS has no step in which to do that.
 | Variable | Development default | Notes |
 |---|---|---|
 | `PORT` | 2000 | Heroku sets this. `-p` still works locally. |
-| `STREAMING_URLS` | dev socket server | Comma-separated. **Required in production** -- the app throws at boot without it, rather than rendering a broken socket URL. |
+| `STREAMING_URLS` | unset | Comma-separated socket server URLs. Leaving it unset disables streaming: the page renders no socket URL and `connect()` is a no-op. This is the current state. |
 | `VISIBLE` | true | false in production |
 | `LOG_JOIN` / `LOG_INFO` | true | false in production |
 | `LOG_DEBUG` | false | |

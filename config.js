@@ -29,18 +29,13 @@ var list = function(value) {
   return items.length ? items : null;
 };
 
-// The socket servers the front end connects to. index.html picks one at
-// random, so an empty list would render "undefined/christmas" as the socket
-// URL -- a silent breakage that's much easier to catch at boot than in the
-// browser.
-var streaming = list(process.env.STREAMING_URLS);
-
-if (!streaming) {
-  if (production)
-    throw new Error("STREAMING_URLS is not set. Set it to a comma-separated list of socket server URLs, e.g. https://sockets.example.com");
-
-  streaming = ["https://iic-sockets-50b9759044c4.herokuapp.com"];
-}
+// The socket servers the front end connects to, comma-separated.
+//
+// Leaving this unset disables streaming altogether, which is a supported
+// state and the current one: index.html renders no socket URL and connect()
+// refuses to run. Setting it to a server that isn't there would be worse --
+// the page would sit in a reconnect loop against a dead host.
+var streaming = list(process.env.STREAMING_URLS) || [];
 
 module.exports = {
   // Heroku assigns PORT. -p on the command line still wins for local use.
