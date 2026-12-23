@@ -2,12 +2,12 @@
 
 isitchristmas.com Core Team:
 
-  Eric Mill, @konklone, konklone.com
-  Brandon Jones, @btj, kingofprussia.com
+  Eric Mill, https://bsky.app/profile/konklone.com, konklone.com
 
 
 /* THANKS */
 
+Brandon Jones (@btj, kingofprussia.com) for designing the mobile apps and being a great partner.
 The IFTTT team, for helping me ship ifttt.com/isitchristmas
 Olivia Cheng, for the wonderful IFTTT channel icon.
 Micah Rich, for clutch design help over the years.
@@ -47,4 +47,4 @@ Lots of things!
   2013: Node + EC2, Node + Nodejitsu/Heroku/dotCloud
     https://konklone.com/post/how-to-hack-the-developer-console-to-be-needlessly-interactive
     https://konklone.com/post/isitchristmas-dot-com-2013-more-and-better
-  2014: Node + EC2, Node + Heroku
+  Since 2014: Node + EC2, Node + Heroku
