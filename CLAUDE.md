@@ -51,27 +51,10 @@ No test or lint commands exist.
 
 ## Configuration
 
-All settings come from environment variables. `config.js` reads them and is
-committed to the repo -- there is no longer a `config.js.example` to copy into
-place, since a PaaS has no step in which to do that.
-
-| Variable | Development default | Notes |
-|---|---|---|
-| `PORT` | 2000 | Heroku sets this. `-p` still works locally. |
-| `STREAMING_URLS` | unset | Comma-separated socket server URLs. Leaving it unset disables streaming: the page renders no socket URL and `connect()` is a no-op. This is the current state. |
-| `VISIBLE` | true | false in production |
-| `LOG_JOIN` / `LOG_INFO` | true | false in production |
-| `LOG_DEBUG` | false | |
-| `IFTTT_KEY` | unset | If unset, `api.js` leaves the IFTTT endpoints unauthenticated. |
-| `IFTTT_DEBUG` | true | false in production |
-| `CANONICAL_HOST` | unset | Production only. Set to `isitchristmas.com` to redirect other hosts (e.g. `www.`) to it. Leave unset on a `herokuapp.com` deploy. |
-
-Booleans accept `true`/`1`/`yes`/`on`, case-insensitively. An empty value falls
-back to the default rather than reading as false.
-
-Build-time only, for fetching GeoIP data from S3 (see `data/README.md`):
-`GEOIP_S3_BUCKET`, `GEOIP_S3_REGION`, `GEOIP_S3_PREFIX`, `AWS_ACCESS_KEY_ID`,
-`AWS_SECRET_ACCESS_KEY`.
+All settings come from environment variables, read by `config.js` (committed;
+there is no `config.js.example`). `DEVELOPING.md` documents every variable,
+including the build-time ones for fetching GeoIP data from S3. Keep that list
+up to date when adding or changing one, rather than duplicating it here.
 
 Country override: append `?country=XX` query param (e.g., `?country=FR`).
 
