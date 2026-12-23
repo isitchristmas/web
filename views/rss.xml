@@ -34,7 +34,7 @@
         </item>
       <% } %>
 
-      <% day.add({days: -1}); %>
+      <% day.setDate(day.getDate() - 1); %>
 
     <% } %>
 
