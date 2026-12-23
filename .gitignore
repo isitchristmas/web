@@ -7,3 +7,4 @@ todo.txt
 *.zip
 *.tgz
 data/20*
+/keys
