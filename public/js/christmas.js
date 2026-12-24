@@ -256,7 +256,7 @@ File tickets at: https://github.com/isitchristmas/web/issues
       "VN": "SAI", // Vietnam
       "MM": "မဟုတ်ဘူး။", // Myanmar (Burmese) - https://github.com/isitchristmas/web/issues/151
       "TZ": "HAPANA", //Tanzania (Swahili)
-      "KE": "NDIO", //Kenya (Swahili)
+      "KE": "HAPANA", //Kenya (Swahili)
       "ZM": "AWEH", //Zambia (Bemba)
       "MN": "Үгүй", // Mongolian
       "MU": "NON", // Mauritius (French Creole?)
