@@ -737,7 +737,7 @@
       // only show it on first movement
       if (me.flag._new && visible && event.clientX && event.clientY) {
         document.body.appendChild(me.flag);
-        document.body.style.cursor = "none";
+        document.documentElement.style.cursor = "none";
         document.getElementById("answer").style.cursor = "none";
         me.flag._new = false;
       }
