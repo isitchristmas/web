@@ -83,3 +83,26 @@ the GeoIP data into the slug during the build, so there's no runtime download.
 The app handles what nginx used to do, since there's no proxy in front of it
 anymore: http to https, `CANONICAL_HOST` redirects, and the HSTS header. Static
 files under `public/` are served by `express.static`.
+
+Production is the Heroku app `iic-web`; the streaming servers are a separate
+app, `iic-sockets`. DNS is hosted at DNSimple, because the bare domain needs an
+ALIAS to Heroku's `herokudns.com` target and iwantmyname, the registrar, can't
+serve one. Never point an A record at Heroku's IPs: they aren't stable.
+
+The domain is on the HSTS preload list, so visitors can't click past a
+certificate error. Have a working certificate in place before any hosting or
+DNS change. To test a host before DNS points at it:
+
+```bash
+curl -I --connect-to isitchristmas.com:443:<dns-target>:443 https://isitchristmas.com/
+```
+
+## Gotchas
+
+- `/rss.xml` and the answer in the homepage's initial HTML use the server's
+  clock. Heroku defaults to UTC, which would announce Christmas hours early in
+  the US, so production sets `TZ`.
+- The site is switched on and off each year by commits to `views/index.html`
+  (the `setTimers()` and `connect(url)` calls at the bottom).
+- Run `git fetch` and compare with `origin/master` before branching or
+  deploying. A stale local `master` once nearly shipped without 18 commits.

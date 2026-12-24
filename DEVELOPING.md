@@ -72,6 +72,7 @@ an empty value means the default.
 | `AWS_ACCESS_KEY_ID` | Needs only read access to those files. |
 | `AWS_SECRET_ACCESS_KEY` | |
 | `IFTTT_KEY` | If unset, the IFTTT endpoints are left **unauthenticated**. |
+| `TZ` | Set to `America/New_York`. The RSS feed and the page's initial HTML use the server's clock, and Heroku defaults to UTC. |
 | `CANONICAL_HOST` | Set to `isitchristmas.com` once the domain points at the app. Requests for any other host are redirected to it, so leave it unset while testing on a `herokuapp.com` URL. |
 
 ### Optional
