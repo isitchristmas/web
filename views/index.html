@@ -1568,28 +1568,46 @@
     };
 
     // turn an answer like "NO" into a sentence, like "No."
-    // countries with several languages get one for each: "No. Non."
+    // countries with several languages keep the slashes: "No / Non."
     var aiSentence = function(answer) {
-      return answer.split("/").map(function(word) {
+      var sentence = answer.split("/").map(function(word) {
         // Turkish lowercases I to a dotless i
         word = (country == "TR") ? word.toLocaleLowerCase("tr") : word.toLowerCase();
 
         // capitals drop the accent in Greek, but lowercase needs it
         if (word == "\u03bf\u03c7\u03b9") word = "\u03cc\u03c7\u03b9";
 
-        word = word.charAt(0).toUpperCase() + word.slice(1);
+        return word.charAt(0).toUpperCase() + word.slice(1);
+      }).join(" / ");
 
-        // not every script ends a sentence with a "."
-        var end = ".";
-        if (/[\u3040-\u30ff\u4e00-\u9fff]$/.test(word)) end = "\u3002"; // Chinese, Japanese
-        else if (/[\u0900-\u097f]$/.test(word)) end = "\u0964"; // Hindi
-        else if (/[\u0600-\u06ff]$/.test(word)) end = "\u06d4"; // Urdu
-        else if (/[\u0530-\u058f]$/.test(word)) end = "\u0589"; // Armenian
-        else if (/[\u0e00-\u0e7f]$/.test(word)) end = ""; // Thai doesn't use one
-        else if (/\u104b$/.test(word)) end = ""; // the Burmese answers already have one
+      // not every script ends a sentence with a "."
+      var end = ".";
+      if (/[\u3040-\u30ff\u4e00-\u9fff]$/.test(sentence)) end = "\u3002"; // Chinese, Japanese
+      else if (/[\u0900-\u097f]$/.test(sentence)) end = "\u0964"; // Hindi
+      else if (/[\u0600-\u06ff]$/.test(sentence)) end = "\u06d4"; // Urdu
+      else if (/[\u0530-\u058f]$/.test(sentence)) end = "\u0589"; // Armenian
+      else if (/[\u0e00-\u0e7f]$/.test(sentence)) end = ""; // Thai doesn't use one
+      else if (/\u104b$/.test(sentence)) end = ""; // the Burmese answers already have one
 
-        return word + end;
-      }).join(" ");
+      return sentence + end;
+    };
+
+    // the token counter moves in fits and starts: stalls, bursts, and trickles.
+    // steps: how many updates this lasts for
+    // tokens: the most that each update can add
+    // wait: roughly how many milliseconds between updates
+    var aiPace = function(last) {
+      var between = function(min, max) {
+        return Math.round(min + (Math.random() * (max - min)));
+      };
+
+      var kind = Math.random();
+      if (kind < 0.35 && last.tokens > 0) // never two stalls in a row
+        return {steps: 1, tokens: 0, wait: between(600, 1600)};
+      else if (kind < 0.7)
+        return {steps: between(4, 14), tokens: between(300, 1000), wait: 60};
+      else
+        return {steps: between(4, 10), tokens: between(40, 120), wait: 170};
     };
 
     // back to the big answer
@@ -1607,10 +1625,13 @@
       var started = Date.now();
       var delay = aiDelay.min + (Math.random() * (aiDelay.max - aiDelay.min));
       var tokens = 0;
+      var pace = {steps: 6, tokens: 80, wait: 150}; // start off gently
 
       var update = function(text) {
         label.textContent = text;
-        counter.textContent = "\u00b7 " + tokens.toLocaleString() + " tokens";
+        // 950, then 18.3k
+        var count = tokens < 1000 ? tokens : (tokens / 1000).toFixed(1) + "k";
+        counter.textContent = "\u00b7 " + count + " tokens";
       };
 
       answer.innerHTML = "";
@@ -1634,10 +1655,15 @@
           return;
         }
 
-        // mostly a steady trickle, with the occasional alarming jump
-        tokens += Math.ceil(Math.random() * (Math.random() < 0.08 ? 4000 : 250));
+        if (pace.steps <= 0) pace = aiPace(pace);
+        pace.steps -= 1;
+
+        tokens += Math.round(pace.tokens * Math.random());
         update("Thinking...");
-        setTimeout(think, 60 + (Math.random() * 180));
+
+        // vary each step a bit, but don't let a stall run past the end
+        var wait = pace.wait * (0.6 + (Math.random() * 0.8));
+        setTimeout(think, Math.min(wait, started + delay - Date.now()));
       };
       setTimeout(think, 400);
     };
