@@ -142,10 +142,10 @@ File tickets at: https://github.com/isitchristmas/web/issues
       "GT": "SÍ", // Guatemala
       "SV": "SÍ", // El Salvador
       "DO": "SÍ", // Dominican Republic
-      "BM": "SIM", // Bermuda
+      "BM": "YES", // Bermuda
       "PA": "SÍ", // Panama
       "BO": "SÍ", // Bolivia
-      "TT": "SÍ", // Trinidad & Tobago
+      "TT": "YES", // Trinidad & Tobago
       "DM": "WÍ", // Dominica (Creole)
       "HT": "WÍ", // Haiti (Creole)
       "JM": "YES", // Jamaica
@@ -239,7 +239,7 @@ File tickets at: https://github.com/isitchristmas/web/issues
       "GT": "NO", // Guatemala
       "SV": "NO", // El Salvador
       "DO": "NO", // Dominican Republic
-      "BM": "NÃO", // Bermuda
+      "BM": "NO", // Bermuda
       "PA": "NO", // Panama
       "BO": "NO", // Bolivia
       "TT": "NO", // Trinidad & Tobago

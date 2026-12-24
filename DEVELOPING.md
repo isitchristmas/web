@@ -46,6 +46,8 @@ There are no automated tests or linting.
 * `config.js`: reads settings from the environment
 * `public/js/christmas.js`: countries, translations, and the check for whether
   it's Christmas; shared by the server and the browser
+* `public/js/ai-translations.js`: translations for AI mode, the sparkles next to
+  the answer. New languages and corrections are welcome; the file explains how.
 * `views/`: the page and RSS templates
 * `scripts/`: builds and fetches the GeoIP data
 
