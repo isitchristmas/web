@@ -99,9 +99,10 @@ curl -I --connect-to isitchristmas.com:443:<dns-target>:443 https://isitchristma
 
 ## Gotchas
 
-- `ai()` in the browser console swaps the big answer for a chatbot parody: a long
-  fake "Thinking..." with a fake token counter, then the usual localized answer.
-  `legacy()` switches back. It's all in `views/index.html`; no AI is involved.
+- The sparkles button (or `ai()` in the browser console) swaps the big answer for
+  a chatbot parody: a long fake "Thinking..." with a fake token counter, then the
+  usual localized answer. A link, or `legacy()`, switches back. It's all in
+  `views/index.html`, and no AI is involved.
 - `public/sw.js` only uninstalls the service worker the site used to have. Don't
   delete it, or returning visitors could be stuck with the old one.
 - `/rss.xml` and the answer in the homepage's initial HTML use the server's

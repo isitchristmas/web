@@ -12,6 +12,8 @@ The IFTTT team, for helping me ship ifttt.com/isitchristmas
 Olivia Cheng, for the wonderful IFTTT channel icon.
 Micah Rich, for clutch design help over the years.
 Brittany Rose, for the idea of using arrow keys for rotation.
+Mike Zuidgeest, whose "ai creativity" icon the AI mode sparkles are based on (CC BY 3.0, thenounproject.com/icon/ai-creativity-7980851).
+Production Type, for the Newsreader font used in AI mode.
 
 Anyone who's ever submitted a patch or filed an issue in Github that I acted on:
 

@@ -122,12 +122,51 @@
 
 
     /* ai(): the chatbot replaces the big answer, until legacy() */
-    body.ai a#answer {display: none;}
+    body.ai #answer-wrap {display: none;}
 
-    /* only downloaded once something uses it, meaning when ai() is run */
+    #answer-wrap {
+      display: inline-block;
+      position: relative;
+    }
+
+    /*
+      Sparkles just left of the top of the answer's first letter, and a quarter
+      of its height. The padding makes them easier to click, and the offsets
+      cancel it back out.
+    */
+    #ai-button {
+      position: absolute;
+      top: calc(200px + 0.23em - 8px); /* 200px is the answer's margin */
+      right: calc(100% - 5px);
+      z-index: 9999; /* like #links, needs to be clickable, above the flags */
+
+      padding: 8px;
+      border: 0;
+      background-color: transparent;
+      color: inherit;
+      font-size: 120pt; /* same as the answer */
+      line-height: 0;
+      cursor: pointer;
+    }
+    #ai-button[hidden] {display: none;}
+    #ai-button svg {
+      display: block;
+      width: 0.19em; height: 0.18em;
+      transition: transform 0.2s ease-out;
+    }
+    #ai-button:hover svg {transform: scale(1.15);}
+
+    /* used by ai(), and downloaded after the page has loaded */
     @font-face {
       font-family: "Newsreader";
       src: url("/fonts/newsreader.woff2") format("woff2");
+      font-weight: 200 800;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "Newsreader";
+      src: url("/fonts/newsreader-italic.woff2") format("woff2");
+      font-style: italic;
       font-weight: 200 800;
       font-display: swap;
     }
@@ -135,18 +174,22 @@
     #ai-box {
       display: none;
       box-sizing: border-box;
-      max-width: 42rem;
+      max-width: 40rem;
       margin: 15vh auto 0 auto;
-      padding: 0 1rem;
       text-align: left;
       font-family: "Newsreader", Georgia, "Times New Roman", serif;
-      font-size: 1.35rem;
+      /* on small screens, shrink to keep the thinking line on one line. 80px is
+         the space around the body, and the line is under 18 times its font size. */
+      font-size: min(1.6rem, calc((100vw - 80px) / 18));
       line-height: 1.6;
     }
     body.ai #ai-box {display: block;}
 
     #ai-box p {margin: 0 0 1rem 0;}
-    #ai-status {opacity: 0.6;}
+    /* like #links, needs to be clickable, above the flags */
+    #ai-box #ai-header {position: relative; z-index: 9999; margin-bottom: 0.5rem; font-size: 1rem; font-style: italic; opacity: 0.5;}
+    #ai-legacy {color: inherit;}
+    #ai-status {opacity: 0.6; white-space: nowrap;}
     #ai-tokens {font-variant-numeric: tabular-nums;}
     #ai-box .thinking {animation: ai-pulse 1.4s ease-in-out infinite;}
     #ai-box .answer {animation: ai-appear 1s ease-out;}
@@ -217,13 +260,28 @@
     Initial 'title' and noscript values are server-side fallbacks,
     calculated with UTC, for clients who do not have JS enabled.
   -->
-  <a id="answer"
-    href="#"
-    target="_blank"
-    title="<%= answer %>"
-    onclick="return false">
-    <noscript><%= answer %></noscript>
-  </a>
+  <div id="answer-wrap">
+    <a id="answer"
+      href="#"
+      target="_blank"
+      title="<%= answer %>"
+      onclick="return false">
+      <noscript><%= answer %></noscript>
+    </a>
+
+    <!--
+      Starts AI mode. Hidden until the JavaScript it needs has loaded.
+      Sparkles redrawn from "ai creativity" by Mike Zuidgeest, from the Noun Project (CC BY 3.0):
+      https://thenounproject.com/icon/ai-creativity-7980851/
+    -->
+    <button id="ai-button" type="button" aria-label="AI mode" onclick="ai()" hidden>
+      <svg viewBox="14 29 484 454" fill="none" stroke="currentColor" stroke-width="30" stroke-linejoin="round" aria-hidden="true">
+        <path d="M163 50 L208 138 L296 183 L208 228 L163 316 L118 228 L30 183 L118 138 Z"/>
+        <path d="M402 45 L430 97 L482 125 L430 153 L402 205 L374 153 L322 125 L374 97 Z"/>
+        <path d="M334 268 L368 333 L434 367 L368 401 L334 466 L300 401 L235 367 L300 333 Z"/>
+      </svg>
+    </button>
+  </div>
 
   <!-- fade in after a couple seconds -->
   <div id="links">
@@ -236,6 +294,7 @@
 
   <!-- filled in by ai() -->
   <div id="ai-box">
+    <p id="ai-header">2.0 beta &middot; <a id="ai-legacy" href="#" onclick="legacy(); return false">switch back to legacy mode</a></p>
     <p id="ai-status"><span id="ai-label"></span> <span id="ai-tokens" aria-hidden="true"></span></p>
     <div id="ai-answer" aria-live="polite"></div>
   </div>
@@ -1376,12 +1435,14 @@
         legendRule.style.display = "none";
         linksRule.style.display = "none";
         clickRule.style.display = "none";
+        aiButton.style.visibility = "hidden";
 
         setTimeout(function() {
           flagRule.style.opacity = 1;
           legendRule.style.display = "block";
           linksRule.style.display = "block";
           clickRule.style.display = "block";
+          aiButton.style.visibility = "visible";
         }, 5000); // 2 seconds after center
 
       }, (centerTime - Date.now()) - 3000); // 3 seconds before center (fade is 1s)
@@ -1602,16 +1663,35 @@
       if (kind < 0.35 && last.tokens > 0) // never two stalls in a row
         return {steps: 1, tokens: 0, wait: between(600, 1600)};
       else if (kind < 0.7)
-        return {steps: between(4, 14), tokens: between(300, 1000), wait: 60};
+        return {steps: between(4, 14), tokens: between(3000, 10000), wait: 60};
       else
-        return {steps: between(4, 10), tokens: between(40, 120), wait: 170};
+        return {steps: between(4, 10), tokens: between(400, 1200), wait: 170};
     };
 
     // back to the big answer
     var legacy = function() {
       aiRun++; // stops any thinking in progress
       document.body.classList.remove("ai");
+      hideFlag(false); // the link disappears without a mouseout
     };
+
+    // show a normal pointer over the button and link, instead of your flag
+    var hideFlag = function(hide) {
+      if (me.flag) me.flag.style.visibility = hide ? "hidden" : "visible";
+    };
+    var aiButton = document.getElementById("ai-button");
+    [aiButton, document.getElementById("ai-legacy")].forEach(function(elem) {
+      elem.onmouseover = function() {hideFlag(true)};
+      elem.onmouseout = function() {hideFlag(false)};
+    });
+    aiButton.hidden = false;
+
+    // get the fonts ready ahead of time, without slowing down the page itself
+    window.addEventListener("load", function() {
+      if (!document.fonts) return;
+      document.fonts.load("1rem Newsreader");
+      document.fonts.load("italic 1rem Newsreader");
+    });
 
     var ai = function() {
       var run = ++aiRun;
@@ -1622,11 +1702,11 @@
       var started = Date.now();
       var delay = aiDelay.min + (Math.random() * (aiDelay.max - aiDelay.min));
       var tokens = 0;
-      var pace = {steps: 6, tokens: 80, wait: 150}; // start off gently
+      var pace = {steps: 6, tokens: 800, wait: 150}; // start off gently
 
       var update = function(text) {
         label.textContent = text;
-        // 950, then 18.3k
+        // 950, then 183.4k
         var count = tokens < 1000 ? tokens : (tokens / 1000).toFixed(1) + "k";
         counter.textContent = "\u00b7 " + count + " tokens";
       };
@@ -1635,6 +1715,7 @@
       label.className = "thinking";
       update("Thinking...");
       document.body.classList.add("ai");
+      hideFlag(false); // the button disappears without a mouseout
 
       var think = function() {
         if (run != aiRun) return;
