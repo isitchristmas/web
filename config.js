@@ -31,11 +31,10 @@ var list = function(value) {
 
 // The socket servers the front end connects to, comma-separated.
 //
-// Leaving this unset disables streaming altogether, which is a supported
+// Leaving this unset disables streaming altogether in production, which is a supported
 // state and the current one: index.html renders no socket URL and connect()
-// refuses to run. Setting it to a server that isn't there would be worse --
-// the page would sit in a reconnect loop against a dead host.
-var streaming = list(process.env.STREAMING_URLS) || ["http://localhost:3000"];
+// refuses to run.
+var streaming = list(process.env.STREAMING_URLS) || (production ? [] : ["http://localhost:3000"]);
 
 module.exports = {
   // Heroku assigns PORT. -p on the command line still wins for local use.
