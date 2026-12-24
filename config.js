@@ -35,7 +35,7 @@ var list = function(value) {
 // state and the current one: index.html renders no socket URL and connect()
 // refuses to run. Setting it to a server that isn't there would be worse --
 // the page would sit in a reconnect loop against a dead host.
-var streaming = list(process.env.STREAMING_URLS) || [];
+var streaming = list(process.env.STREAMING_URLS) || ["http://localhost:3000"];
 
 module.exports = {
   // Heroku assigns PORT. -p on the command line still wins for local use.
