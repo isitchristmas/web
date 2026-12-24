@@ -603,16 +603,6 @@
       removeOther(data.id);
     });
 
-    on('ping', function(data) {
-      log.debug("Ping.");
-      if (me.flag) {
-        var x = parseInt(me.flag.style.left);
-        var y = parseInt(me.flag.style.top);
-        if (!isNaN(x) && !isNaN(y))
-          emit("pong", {x: x, y: y, angle: me.angle});
-      }
-    })
-
     var registerOther = function(other) {
       if (others[other.id]) return;
 
