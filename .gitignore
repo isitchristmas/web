@@ -8,3 +8,4 @@ todo.txt
 *.tgz
 data/20*
 /keys
+data/*.js
