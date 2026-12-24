@@ -24,19 +24,6 @@
   <link rel="apple-touch-icon" sizes="144x144" href="/icons/144.png"/>
   <meta name="theme-color" content="#fff"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
-  <script>
-    async function loadServiceWorker() {
-      if (!navigator.serviceWorker) {
-        return;
-      }
-
-      await navigator.serviceWorker.register('/sw.js', { scope: '/' });
-      await navigator.serviceWorker.ready;
-    }
-
-    window.addEventListener('load', loadServiceWorker);
-  </script>
-
   <link rel="alternate" title="Is It Christmas?" href="/rss.xml" type="application/rss+xml" />
   <link rel="alternate" title="Is It Christmas? (Christmas only)" href="/rss.xml?only=yes" type="application/rss+xml" />
 
@@ -134,6 +121,58 @@
     /* 4 9's, needs to be clickable */
 
 
+    /* ai(): the chatbot replaces the big answer, until legacy() */
+    body.ai a#answer {display: none;}
+
+    /* only downloaded once something uses it, meaning when ai() is run */
+    @font-face {
+      font-family: "Newsreader";
+      src: url("/fonts/newsreader.woff2") format("woff2");
+      font-weight: 200 800;
+      font-display: swap;
+    }
+
+    #ai-box {
+      display: none;
+      box-sizing: border-box;
+      max-width: 42rem;
+      min-height: 4rem;
+      max-height: calc(85vh - 5rem);
+      margin: 15vh auto 0 auto;
+      padding: 0 1rem;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      text-align: left;
+      font-family: "Newsreader", Georgia, "Times New Roman", serif;
+      font-size: 1.35rem;
+      line-height: 1.6;
+    }
+    body.ai #ai-box {display: block;}
+
+    #ai-box p {margin: 0 0 1rem 0;}
+    #ai-box ul {margin: 0 0 1rem 0; padding-left: 1.5rem;}
+    #ai-box li {margin-bottom: 0.3rem;}
+    #ai-box .pending {display: none;}
+    #ai-box .word {animation: ai-appear 0.6s ease-out;}
+
+    #ai-box .thinking {animation: ai-pulse 1.4s ease-in-out infinite;}
+
+    #ai-box .cursor {
+      display: inline-block;
+      width: 0.7em; height: 0.7em;
+      margin-left: 0.25em;
+      border-radius: 50%;
+      background-color: currentColor;
+      animation: ai-pulse 1s ease-in-out infinite;
+    }
+
+    @keyframes ai-appear {from {opacity: 0;} to {opacity: 1;}}
+    @keyframes ai-pulse {0%, 100% {opacity: 0.35;} 50% {opacity: 1;}}
+
+    @media (prefers-reduced-motion: reduce) {
+      #ai-box .word, #ai-box .thinking, #ai-box .cursor {animation: none;}
+    }
+
     /*
       For now, disable flags on mobile, to focus the experience. It's just not a good mobile experience.
     */
@@ -209,6 +248,9 @@
     <!-- filled in dynamically by JavaScript -->
     <a id="console" href="#" target="_blank">console</a>
   </div>
+
+  <!-- filled in by ai() -->
+  <div id="ai-box" aria-live="polite"></div>
 
   <div id="legend"></div>
 
@@ -1399,6 +1441,7 @@
         christmasTimer = setTimeout(function() {
           log.system("%c" + Christmas.yes(country), styles.answer);
           updateChristmas(true);
+          if (aiOpen()) ai(); // the answer on screen is now wrong
         }, (nextXmas - Date.now()));
       }
 
@@ -1409,6 +1452,7 @@
         christmasEndTimer = setTimeout(function() {
           log.system("%c" + Christmas.no(country), styles.answer);
           updateChristmas(false);
+          if (aiOpen()) ai();
         }, (afterXmas - Date.now()));
       }
     }
@@ -1519,6 +1563,156 @@
       },
       answer: "color: " + colors.answer + "; font-weight: bold; font-size: 120pt; text-transform: uppercase; font-family: Arial, sans-serif;"
     }
+
+
+/**** ai() ***/
+
+    var aiBox = document.getElementById("ai-box");
+    var aiRun = 0; // goes up on every ai(), so that older runs know to stop
+
+    // milliseconds per word. people read at about 250 a word, so this is
+    // deliberately a little slower than is pleasant.
+    var aiPace = {word: 290, sentence: 450};
+
+    var aiLast = {}; // last answer id seen, for yes (true) and no (false)
+
+    // turn an answer into elements, with every word hidden and ready to reveal.
+    // supports paragraphs, "- " bullets, and **bold**. returns the words.
+    var aiRender = function(answer) {
+      var words = [];
+
+      var addWords = function(block, text) {
+        block.className = "pending";
+        text.split("**").forEach(function(piece, i) {
+          var parent = block;
+          if (i % 2 == 1) // odd pieces were between asterisks
+            parent = block.appendChild(document.createElement("strong"));
+
+          (piece.match(/\s*\S+\s*/g) || []).forEach(function(word) {
+            var span = document.createElement("span");
+            span.className = "pending";
+            span.textContent = word;
+            parent.appendChild(span);
+            words.push({elem: span, block: block});
+          });
+        });
+      };
+
+      var list = null, paragraph = [];
+      var endParagraph = function() {
+        if (paragraph.length)
+          addWords(aiBox.appendChild(document.createElement("p")), paragraph.join(" "));
+        paragraph = [];
+      };
+
+      answer.split("\n").forEach(function(line) {
+        line = line.trim();
+        if (line.indexOf("- ") == 0) {
+          endParagraph();
+          if (!list) list = aiBox.appendChild(document.createElement("ul"));
+          addWords(list.appendChild(document.createElement("li")), line.slice(2));
+        } else {
+          list = null;
+          if (line) paragraph.push(line);
+          else endParagraph();
+        }
+      });
+      endParagraph();
+
+      return words;
+    };
+
+    var aiType = function(answer, run) {
+      aiBox.innerHTML = "";
+      var words = aiRender(answer);
+
+      var cursor = document.createElement("span");
+      cursor.className = "cursor";
+
+      var show = function(word) {
+        word.block.className = "";
+        word.elem.className = "word";
+      };
+
+      var finish = function() {
+        if (cursor.parentElement) cursor.parentElement.removeChild(cursor);
+        aiBox.setAttribute("aria-busy", "false");
+      };
+
+      if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        words.forEach(show);
+        return finish();
+      }
+
+      var next = function() {
+        if (run != aiRun) return;
+
+        var word = words.shift();
+        if (!word) return finish();
+        show(word);
+
+        // follow along, unless they've scrolled up to read
+        var following = aiBox.scrollHeight - aiBox.scrollTop - aiBox.clientHeight < 80;
+        word.elem.parentElement.insertBefore(cursor, word.elem.nextSibling);
+        if (following) aiBox.scrollTop = aiBox.scrollHeight;
+
+        // uneven, like the real thing: 60% to 140% of the usual pace
+        var pause = aiPace.word * (0.6 + (Math.random() * 0.8));
+        if (/[.!?:]\s*$/.test(word.elem.textContent)) pause += aiPace.sentence;
+        setTimeout(next, pause);
+      };
+      next();
+    };
+
+    var aiOpen = function() {
+      return document.body.classList.contains("ai");
+    };
+
+    // back to the big answer
+    var legacy = function() {
+      aiRun++; // stops any answer in progress
+      document.body.classList.remove("ai");
+      aiBox.innerHTML = "";
+    };
+
+    var ai = function() {
+      var run = ++aiRun;
+      var christmas = me.christmas;
+
+      document.body.classList.add("ai");
+      aiBox.setAttribute("aria-busy", "true");
+      aiBox.innerHTML = "<p class=\"thinking\">Thinking...</p>";
+
+      var thinking = new Promise(function(resolve) {
+        setTimeout(resolve, 1500 + (Math.random() * 1500));
+      });
+
+      var url = "/ai?christmas=" + christmas;
+      if (aiLast[christmas] !== undefined) url += "&last=" + aiLast[christmas];
+
+      var request = fetch(url).then(function(response) {
+        if (!response.ok) throw new Error("status " + response.status);
+        return response.json();
+      });
+
+      Promise.all([request, thinking]).then(function(results) {
+        if (run != aiRun) return;
+        aiLast[christmas] = results[0].id;
+        aiType(results[0].answer, run);
+      }).catch(function(err) {
+        if (run != aiRun) return;
+        legacy();
+        log.system("The AI is unavailable right now. (" + err.message + ")");
+      });
+    };
+
+    // the wheel normally rotates your flag and never scrolls. let it scroll
+    // a long answer, when the mouse is over one.
+    ["wheel", "mousewheel"].forEach(function(name) {
+      aiBox.addEventListener(name, function(event) {
+        if (aiBox.scrollHeight > aiBox.clientHeight) event.stopPropagation();
+      }, {passive: true});
+    });
 
 
 /**** misc and browser-specific fixes **/
