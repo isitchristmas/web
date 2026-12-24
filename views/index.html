@@ -1122,7 +1122,7 @@
       advanced1 += "%c" + (user.log.join ? "on" : "off") + "%c.)";
       // var advanced2 = "%cemoji%c - How to use emoji in chat.";
       var advanced3 = "%croom()%c - Stats about the room you're in."
-      var advanced4 = "%cwtf()%c - How is this happening"
+      // var advanced4 = "%cwtf()%c - How is this happening"
       var keys = "%cYou can use arrow keys to rotate the flag."
       var api = "%cWant to make a bot? Check out the JavaScript API: https://github.com/isitchristmas/web/wiki"
 
@@ -1133,7 +1133,7 @@
       log.system(advanced1, styles.help_bold, styles.help, styles.help_bold, styles.help);
       // log.system(advanced2, styles.help_bold, styles.help);
       log.system(advanced3, styles.help_bold, styles.help);
-      log.system(advanced4, styles.help_bold, styles.help);
+      // log.system(advanced4, styles.help_bold, styles.help);
       log.system(" ");
       log.system(keys, styles.help);
       log.system(api, styles.help);
@@ -1214,12 +1214,6 @@
       emit('chat', {message: message});
       return '';
     };
-
-    // // run without parens to use a popup dialog
-    // say.toString = function() {
-    //   say(prompt("What do you want to say?"));
-    //   return " ";
-    // };
 
     // convenience - handle all caps typos, and s
     var s = S = Say = sAy = saY = SAy = SaY = sAY = SAY = say;
