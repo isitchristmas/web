@@ -325,7 +325,7 @@
     me.clickBorder = {true: "#000", false: "#fff"}[me.darkMode];
 
     // sockjs server endpoint
-    <% if (req.query.streaming) { %>
+    <% if (env != "production" && req.query.streaming) { %>
       var url = "<%= req.query.streaming %>/christmas";
     <% } else if (config.streaming.length) { %>
       <% var random = Math.floor(Math.random() * config.streaming.length); %>
