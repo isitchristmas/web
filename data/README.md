@@ -2,7 +2,7 @@
 
 The app resolves a visitor's country with [`geoip-lite`](https://github.com/bluesmoon/node-geoip),
 which reads a binary `.dat` format rather than Maxmind's CSVs directly. This
-directory holds the two files it needs for that:
+directory holds the only two files it needs:
 
 * `geoip-country.dat` — IPv4 ranges
 * `geoip-country6.dat` — IPv6 ranges
@@ -51,20 +51,6 @@ An earlier version of this process instead symlinked this directory over
 `node_modules/geoip-lite/data` and hand-edited that package's `updatedb.js`.
 Both of those edits lived inside `node_modules`, where any `npm install` could
 silently destroy them. Neither is needed now.
-
-### Answers for ai()
-
-This directory also holds `ai-answers.js`, the pre-written answers for `ai()`.
-It's gitignored so that people can't read them all, and `fetch-geoip.js` gets it
-from the same bucket. To publish changes, upload it and redeploy:
-
-```
-aws s3 cp data/ai-answers.js s3://isitchristmas/
-```
-
-It's an ordinary Node module that exports two arrays of strings, `yes` and `no`.
-It's optional: without it, the site works and only `ai()` doesn't. An existing
-local copy is never overwritten, even with `GEOIP_FORCE=1`.
 
 ### Notes on the build script
 

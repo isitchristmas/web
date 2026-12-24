@@ -43,7 +43,6 @@ There are no automated tests or linting.
 
 * `app.js`: the server, the `/` and `/rss.xml` routes, and the country lookup
 * `api.js`: the API under `/api`, including the IFTTT integration
-* `ai.js`: hands out a pre-written answer for `ai()`, from `data/ai-answers.js`
 * `config.js`: reads settings from the environment
 * `public/js/christmas.js`: countries, translations, and the check for whether
   it's Christmas; shared by the server and the browser
@@ -69,8 +68,8 @@ an empty value means the default.
 
 | Variable | Notes |
 |---|---|
-| `GEOIP_S3_BUCKET` | Private bucket holding the GeoIP files and `ai-answers.js`. The Heroku build fails without it. |
-| `AWS_ACCESS_KEY_ID` | Needs only read access to those files, including `ai-answers.js`. |
+| `GEOIP_S3_BUCKET` | Private bucket holding the GeoIP files. The Heroku build fails without it. |
+| `AWS_ACCESS_KEY_ID` | Needs only read access to those files. |
 | `AWS_SECRET_ACCESS_KEY` | |
 | `IFTTT_KEY` | If unset, the IFTTT endpoints are left **unauthenticated**. |
 | `TZ` | Set to `America/New_York`. The RSS feed and the page's initial HTML use the server's clock, and Heroku defaults to UTC. |

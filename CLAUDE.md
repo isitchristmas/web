@@ -36,11 +36,6 @@ No test or lint commands exist.
 - `app.js` - Express server, routes (`/`, `/rss.xml`), GeoIP lookup
 - `api.js` - REST API mounted at `/api`, includes IFTTT integration
 - `public/js/christmas.js` - Core logic: country data, translations, Christmas detection (shared between server and client via `require()`)
-- `ai.js` - `GET /ai`, which returns one random pre-written answer for the `ai()`
-  console command (a chatbot parody; no AI is involved). It replaces the big
-  answer until `legacy()` is run. The answers are in
-  `data/ai-answers.js`, which is deliberately gitignored and fetched from S3 at
-  build time. Never commit it or put it under `public/`
 - `config.js` - Reads all settings from environment variables (committed)
 
 **Request Flow:**
@@ -104,6 +99,11 @@ curl -I --connect-to isitchristmas.com:443:<dns-target>:443 https://isitchristma
 
 ## Gotchas
 
+- `ai()` in the browser console swaps the big answer for a chatbot parody: a long
+  fake "Thinking..." with a fake token counter, then the usual localized answer.
+  `legacy()` switches back. It's all in `views/index.html`; no AI is involved.
+- `public/sw.js` only uninstalls the service worker the site used to have. Don't
+  delete it, or returning visitors could be stuck with the old one.
 - `/rss.xml` and the answer in the homepage's initial HTML use the server's
   clock. Heroku defaults to UTC, which would announce Christmas hours early in
   the US, so production sets `TZ`.

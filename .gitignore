@@ -7,5 +7,4 @@ todo.txt
 *.zip
 *.tgz
 data/20*
-/data/ai-answers.js
 /keys

@@ -136,12 +136,8 @@
       display: none;
       box-sizing: border-box;
       max-width: 42rem;
-      min-height: 4rem;
-      max-height: calc(85vh - 5rem);
       margin: 15vh auto 0 auto;
       padding: 0 1rem;
-      overflow-y: auto;
-      overscroll-behavior: contain;
       text-align: left;
       font-family: "Newsreader", Georgia, "Times New Roman", serif;
       font-size: 1.35rem;
@@ -150,27 +146,16 @@
     body.ai #ai-box {display: block;}
 
     #ai-box p {margin: 0 0 1rem 0;}
-    #ai-box ul {margin: 0 0 1rem 0; padding-left: 1.5rem;}
-    #ai-box li {margin-bottom: 0.3rem;}
-    #ai-box .pending {display: none;}
-    #ai-box .word {animation: ai-appear 0.6s ease-out;}
-
+    #ai-status {opacity: 0.6;}
+    #ai-tokens {font-variant-numeric: tabular-nums;}
     #ai-box .thinking {animation: ai-pulse 1.4s ease-in-out infinite;}
-
-    #ai-box .cursor {
-      display: inline-block;
-      width: 0.7em; height: 0.7em;
-      margin-left: 0.25em;
-      border-radius: 50%;
-      background-color: currentColor;
-      animation: ai-pulse 1s ease-in-out infinite;
-    }
+    #ai-box .answer {animation: ai-appear 1s ease-out;}
 
     @keyframes ai-appear {from {opacity: 0;} to {opacity: 1;}}
     @keyframes ai-pulse {0%, 100% {opacity: 0.35;} 50% {opacity: 1;}}
 
     @media (prefers-reduced-motion: reduce) {
-      #ai-box .word, #ai-box .thinking, #ai-box .cursor {animation: none;}
+      #ai-box .thinking, #ai-box .answer {animation: none;}
     }
 
     /*
@@ -250,7 +235,10 @@
   </div>
 
   <!-- filled in by ai() -->
-  <div id="ai-box" aria-live="polite"></div>
+  <div id="ai-box">
+    <p id="ai-status"><span id="ai-label"></span> <span id="ai-tokens" aria-hidden="true"></span></p>
+    <div id="ai-answer" aria-live="polite"></div>
+  </div>
 
   <div id="legend"></div>
 
@@ -1567,152 +1555,92 @@
 
 /**** ai() ***/
 
-    var aiBox = document.getElementById("ai-box");
+    // a chatbot that thinks very hard and then gives the usual answer.
+    // it's all fake: no AI is involved, and nothing leaves the browser.
+
     var aiRun = 0; // goes up on every ai(), so that older runs know to stop
 
-    // milliseconds per word. people read at about 250 a word, so this is
-    // deliberately a little slower than is pleasant.
-    var aiPace = {word: 290, sentence: 450};
-
-    var aiLast = {}; // last answer id seen, for yes (true) and no (false)
-
-    // turn an answer into elements, with every word hidden and ready to reveal.
-    // supports paragraphs, "- " bullets, and **bold**. returns the words.
-    var aiRender = function(answer) {
-      var words = [];
-
-      var addWords = function(block, text) {
-        block.className = "pending";
-        text.split("**").forEach(function(piece, i) {
-          var parent = block;
-          if (i % 2 == 1) // odd pieces were between asterisks
-            parent = block.appendChild(document.createElement("strong"));
-
-          (piece.match(/\s*\S+\s*/g) || []).forEach(function(word) {
-            var span = document.createElement("span");
-            span.className = "pending";
-            span.textContent = word;
-            parent.appendChild(span);
-            words.push({elem: span, block: block});
-          });
-        });
-      };
-
-      var list = null, paragraph = [];
-      var endParagraph = function() {
-        if (paragraph.length)
-          addWords(aiBox.appendChild(document.createElement("p")), paragraph.join(" "));
-        paragraph = [];
-      };
-
-      answer.split("\n").forEach(function(line) {
-        line = line.trim();
-        if (line.indexOf("- ") == 0) {
-          endParagraph();
-          if (!list) list = aiBox.appendChild(document.createElement("ul"));
-          addWords(list.appendChild(document.createElement("li")), line.slice(2));
-        } else {
-          list = null;
-          if (line) paragraph.push(line);
-          else endParagraph();
-        }
-      });
-      endParagraph();
-
-      return words;
-    };
-
-    var aiType = function(answer, run) {
-      aiBox.innerHTML = "";
-      var words = aiRender(answer);
-
-      var cursor = document.createElement("span");
-      cursor.className = "cursor";
-
-      var show = function(word) {
-        word.block.className = "";
-        word.elem.className = "word";
-      };
-
-      var finish = function() {
-        if (cursor.parentElement) cursor.parentElement.removeChild(cursor);
-        aiBox.setAttribute("aria-busy", "false");
-      };
-
-      if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        words.forEach(show);
-        return finish();
-      }
-
-      var next = function() {
-        if (run != aiRun) return;
-
-        var word = words.shift();
-        if (!word) return finish();
-        show(word);
-
-        // follow along, unless they've scrolled up to read
-        var following = aiBox.scrollHeight - aiBox.scrollTop - aiBox.clientHeight < 80;
-        word.elem.parentElement.insertBefore(cursor, word.elem.nextSibling);
-        if (following) aiBox.scrollTop = aiBox.scrollHeight;
-
-        // uneven, like the real thing: 60% to 140% of the usual pace
-        var pause = aiPace.word * (0.6 + (Math.random() * 0.8));
-        if (/[.!?:]\s*$/.test(word.elem.textContent)) pause += aiPace.sentence;
-        setTimeout(next, pause);
-      };
-      next();
-    };
+    // how long to think for, in milliseconds. each run picks a time in between.
+    var aiDelay = {min: 10000, max: 15000};
 
     var aiOpen = function() {
       return document.body.classList.contains("ai");
     };
 
+    // turn an answer like "NO" into a sentence, like "No."
+    // countries with several languages get one for each: "No. Non."
+    var aiSentence = function(answer) {
+      return answer.split("/").map(function(word) {
+        // Turkish lowercases I to a dotless i
+        word = (country == "TR") ? word.toLocaleLowerCase("tr") : word.toLowerCase();
+
+        // capitals drop the accent in Greek, but lowercase needs it
+        if (word == "\u03bf\u03c7\u03b9") word = "\u03cc\u03c7\u03b9";
+
+        word = word.charAt(0).toUpperCase() + word.slice(1);
+
+        // not every script ends a sentence with a "."
+        var end = ".";
+        if (/[\u3040-\u30ff\u4e00-\u9fff]$/.test(word)) end = "\u3002"; // Chinese, Japanese
+        else if (/[\u0900-\u097f]$/.test(word)) end = "\u0964"; // Hindi
+        else if (/[\u0600-\u06ff]$/.test(word)) end = "\u06d4"; // Urdu
+        else if (/[\u0530-\u058f]$/.test(word)) end = "\u0589"; // Armenian
+        else if (/[\u0e00-\u0e7f]$/.test(word)) end = ""; // Thai doesn't use one
+        else if (/\u104b$/.test(word)) end = ""; // the Burmese answers already have one
+
+        return word + end;
+      }).join(" ");
+    };
+
     // back to the big answer
     var legacy = function() {
-      aiRun++; // stops any answer in progress
+      aiRun++; // stops any thinking in progress
       document.body.classList.remove("ai");
-      aiBox.innerHTML = "";
     };
 
     var ai = function() {
       var run = ++aiRun;
-      var christmas = me.christmas;
+      var label = document.getElementById("ai-label"),
+          counter = document.getElementById("ai-tokens"),
+          answer = document.getElementById("ai-answer");
 
+      var started = Date.now();
+      var delay = aiDelay.min + (Math.random() * (aiDelay.max - aiDelay.min));
+      var tokens = 0;
+
+      var update = function(text) {
+        label.textContent = text;
+        counter.textContent = "\u00b7 " + tokens.toLocaleString() + " tokens";
+      };
+
+      answer.innerHTML = "";
+      label.className = "thinking";
+      update("Thinking...");
       document.body.classList.add("ai");
-      aiBox.setAttribute("aria-busy", "true");
-      aiBox.innerHTML = "<p class=\"thinking\">Thinking...</p>";
 
-      var thinking = new Promise(function(resolve) {
-        setTimeout(resolve, 1500 + (Math.random() * 1500));
-      });
-
-      var url = "/ai?christmas=" + christmas;
-      if (aiLast[christmas] !== undefined) url += "&last=" + aiLast[christmas];
-
-      var request = fetch(url).then(function(response) {
-        if (!response.ok) throw new Error("status " + response.status);
-        return response.json();
-      });
-
-      Promise.all([request, thinking]).then(function(results) {
+      var think = function() {
         if (run != aiRun) return;
-        aiLast[christmas] = results[0].id;
-        aiType(results[0].answer, run);
-      }).catch(function(err) {
-        if (run != aiRun) return;
-        legacy();
-        log.system("The AI is unavailable right now. (" + err.message + ")");
-      });
+
+        if (Date.now() - started >= delay) {
+          label.className = "";
+          update("Thought for " + Math.round(delay / 1000) + " seconds");
+
+          // looked up now, in case Christmas started or ended while thinking
+          var p = document.createElement("p");
+          p.className = "answer";
+          p.dir = "auto"; // puts the period on the correct side in Hebrew and Urdu
+          p.textContent = aiSentence(me.christmas ? Christmas.yes(country) : Christmas.no(country));
+          answer.appendChild(p);
+          return;
+        }
+
+        // mostly a steady trickle, with the occasional alarming jump
+        tokens += Math.ceil(Math.random() * (Math.random() < 0.08 ? 4000 : 250));
+        update("Thinking...");
+        setTimeout(think, 60 + (Math.random() * 180));
+      };
+      setTimeout(think, 400);
     };
-
-    // the wheel normally rotates your flag and never scrolls. let it scroll
-    // a long answer, when the mouse is over one.
-    ["wheel", "mousewheel"].forEach(function(name) {
-      aiBox.addEventListener(name, function(event) {
-        if (aiBox.scrollHeight > aiBox.clientHeight) event.stopPropagation();
-      }, {passive: true});
-    });
 
 
 /**** misc and browser-specific fixes **/

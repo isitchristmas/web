@@ -8,10 +8,6 @@
 // download, no boot penalty.
 //
 // Only the country files are fetched; app.js only ever reads `.country`.
-//
-// This also fetches the answers for ai(), which are kept out of the repo so
-// that people can't read them all. Those are optional: failing to get them logs
-// a warning, but doesn't fail the build.
 
 var fs = require('fs');
 var path = require('path');
@@ -21,7 +17,6 @@ var util = require('util');
 var pipeline = util.promisify(stream.pipeline);
 
 var FILES = ['geoip-country.dat', 'geoip-country6.dat'];
-var AI_FILE = 'ai-answers.js';
 var DATA_DIR = path.join(__dirname, '..', 'data');
 
 var bucket = process.env.GEOIP_S3_BUCKET;
@@ -42,17 +37,8 @@ var present = function(file) {
 var main = async function() {
   var missing = force ? FILES : FILES.filter(function(f) { return !present(f); });
 
-  // GEOIP_FORCE deliberately doesn't apply here, so that it can't overwrite
-  // answers someone is in the middle of writing.
-  var missingAI = !present(AI_FILE);
-
   if (missing.length === 0) {
     console.log('[geoip] all data files already present in data/, skipping fetch');
-    if (!missingAI) return;
-  }
-
-  if (!bucket && missing.length === 0) {
-    console.warn('[ai] WARNING: no data/' + AI_FILE + ' and GEOIP_S3_BUCKET is not set. ai() will not work.');
     return;
   }
 
@@ -68,12 +54,13 @@ var main = async function() {
 
   fs.mkdirSync(DATA_DIR, {recursive: true});
 
-  var download = async function(file, label) {
+  for (var i = 0; i < missing.length; i++) {
+    var file = missing[i];
     var key = prefix + file;
     var dest = path.join(DATA_DIR, file);
     var tmp = dest + '.download';
 
-    console.log('[' + label + '] fetching s3://' + bucket + '/' + key);
+    console.log('[geoip] fetching s3://' + bucket + '/' + key);
 
     var response = await client.send(new s3lib.GetObjectCommand({Bucket: bucket, Key: key}));
     await pipeline(response.Body, fs.createWriteStream(tmp));
@@ -81,24 +68,13 @@ var main = async function() {
     var size = fs.statSync(tmp).size;
     if (size === 0) {
       fs.unlinkSync(tmp);
-      throw new Error('downloaded ' + key + ' but it was empty');
+      throw new Error('[geoip] downloaded ' + key + ' but it was empty');
     }
 
     // rename last, so an interrupted build never leaves a half-written .dat
     // sitting there looking present to the next run.
     fs.renameSync(tmp, dest);
-    console.log('[' + label + '] wrote data/' + file + ' (' + Math.ceil(size / 1024) + ' KB)');
-  };
-
-  for (var i = 0; i < missing.length; i++)
-    await download(missing[i], 'geoip');
-
-  if (missingAI) {
-    try {
-      await download(AI_FILE, 'ai');
-    } catch (err) {
-      console.warn('[ai] WARNING: could not fetch ' + AI_FILE + ', so ai() will not work: ' + err.message);
-    }
+    console.log('[geoip] wrote data/' + file + ' (' + Math.round(size / 1024 / 1024) + ' MB)');
   }
 };
 

@@ -127,7 +127,6 @@ else
 // small app
 app.get('/', index);
 app.get('/rss.xml', rss);
-app.get('/ai', require('./ai')(app));
 
 // mount the api
 app.use('/api', require('./api')(app, config, findCountry));
