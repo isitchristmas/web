@@ -36,6 +36,11 @@ No test or lint commands exist.
 - `app.js` - Express server, routes (`/`, `/rss.xml`), GeoIP lookup
 - `api.js` - REST API mounted at `/api`, includes IFTTT integration
 - `public/js/christmas.js` - Core logic: country data, translations, Christmas detection (shared between server and client via `require()`)
+- `ai.js` - `GET /ai`, which returns one random pre-written answer for the `ai()`
+  console command (a chatbot parody; no AI is involved). It replaces the big
+  answer until `legacy()` is run. The answers are in
+  `data/ai-answers.js`, which is deliberately gitignored and fetched from S3 at
+  build time. Never commit it or put it under `public/`
 - `config.js` - Reads all settings from environment variables (committed)
 
 **Request Flow:**
