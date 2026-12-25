@@ -35,6 +35,7 @@ No test or lint commands exist.
 **Key Files:**
 - `app.js` - Express server, routes (`/`, `/rss.xml`), GeoIP lookup
 - `api.js` - REST API mounted at `/api`, includes IFTTT integration
+- `mcp.js` - MCP server at `/mcp`, with one tool, `is_it_christmas`
 - `public/js/christmas.js` - Core logic: country data, translations, Christmas detection (shared between server and client via `require()`)
 - `config.js` - Reads all settings from environment variables (committed)
 
@@ -48,6 +49,11 @@ No test or lint commands exist.
 - `GET /api/` - Christmas status with history since 2007
 - `GET /api/test` - Health check
 - `POST /api/ifttt/v1/triggers/christmas` - IFTTT trigger (requires `IFTTT-Channel-Key` header matching `config.ifttt`)
+
+**MCP server:** `/mcp` uses the official SDK, with no sessions or login. Its one
+tool returns only the site's one-word answer, on purpose. The time zone is
+required and country is optional, and neither is guessed by GeoIP, since
+requests often come from an AI company's servers.
 
 ## Configuration
 
