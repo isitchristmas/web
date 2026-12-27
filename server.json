@@ -1,0 +1,25 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.isitchristmas/isitchristmas",
+  "title": "Is It Christmas?",
+  "description": "Find out whether it's Christmas.",
+  "version": "1.0.0",
+  "websiteUrl": "https://isitchristmas.com/mcp",
+  "icons": [
+    {
+      "src": "https://isitchristmas.com/icons/512.png",
+      "mimeType": "image/png",
+      "sizes": ["512x512"]
+    }
+  ],
+  "repository": {
+    "url": "https://github.com/isitchristmas/web",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://isitchristmas.com/mcp"
+    }
+  ]
+}

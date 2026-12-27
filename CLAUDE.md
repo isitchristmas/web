@@ -53,7 +53,10 @@ No test or lint commands exist.
 **MCP server:** `/mcp` uses the official SDK, with no sessions or login. Its one
 tool returns only the site's one-word answer, on purpose. The time zone is
 required and country is optional, and neither is guessed by GeoIP, since
-requests often come from an AI company's servers.
+requests often come from an AI company's servers. Browsers that visit `/mcp` get
+`views/mcp.html`, which doubles as the documentation and privacy policy for
+directory listings. `server.json` is the listing for the official MCP Registry;
+raise its `version` to publish a change.
 
 ## Configuration
 

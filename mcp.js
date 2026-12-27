@@ -54,6 +54,11 @@ var createServer = function() {
 var handler = toNodeHandler(createMcpHandler(createServer));
 
 module.exports = function(req, res) {
+  // people get a page about it, at the same address
+  res.vary("Accept");
+  if (req.method == "GET" && /text\/html/.test(req.get("Accept")))
+    return res.render("mcp");
+
   // body-parser has already read the body
   handler(req, res, req.body);
 };
