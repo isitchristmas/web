@@ -35,7 +35,7 @@ No test or lint commands exist.
 **Key Files:**
 - `app.js` - Express server, routes (`/`, `/rss.xml`), GeoIP lookup
 - `api.js` - REST API mounted at `/api`, includes IFTTT integration
-- `mcp.js` - MCP server at `/mcp`, with one tool, `is_it_christmas`
+- `mcp.js` - MCP server at `/mcp`, with one tool, `isitchristmas`
 - `public/js/christmas.js` - Core logic: country data, translations, Christmas detection (shared between server and client via `require()`)
 - `config.js` - Reads all settings from environment variables (committed)
 

@@ -41,7 +41,7 @@ var createServer = function() {
     websiteUrl: "https://isitchristmas.com"
   });
 
-  server.registerTool("is_it_christmas", {
+  server.registerTool("isitchristmas", {
     title: "Is It Christmas?",
     description: "Find out whether it's Christmas.",
     inputSchema: input,
