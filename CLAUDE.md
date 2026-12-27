@@ -106,6 +106,23 @@ DNS change. To test a host before DNS points at it:
 curl -I --connect-to isitchristmas.com:443:<dns-target>:443 https://isitchristmas.com/
 ```
 
+## Privacy policy
+
+The "Privacy" paragraph in `views/mcp.html` is a real promise to visitors, and
+the privacy policy link in directory listings for the MCP server. Any change
+that affects privacy must update it in the same commit, so that it's always true
+of what's deployed. That includes:
+
+- logging or storing anything about visitors, or about MCP requests, such as the
+  time zone or country
+- adding analytics or any other third-party script or service. The paragraph
+  allows for Google Analytics on the website, but not for the MCP server
+- changing how logs are kept: a Heroku logging add-on or log drain, a different
+  host, or a proxy or CDN in front of the app
+
+Point it out to whoever asked for the change, too. Some of these, such as adding
+a log drain, happen outside this repo.
+
 ## Gotchas
 
 - The sparkles button (or `ai()` in the browser console) swaps the big answer for
