@@ -45,7 +45,7 @@ var createServer = function() {
     title: "Is It Christmas?",
     description: "Find out whether it's Christmas.",
     inputSchema: input,
-    annotations: {readOnlyHint: true, openWorldHint: false}
+    annotations: {title: "Is It Christmas?", readOnlyHint: true, openWorldHint: false}
   }, isItChristmas);
 
   return server;
