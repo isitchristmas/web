@@ -23,10 +23,9 @@ var createRequire = require('module').createRequire;
 var DATA_DIR = path.join(__dirname, '..', 'data');
 
 // Resolve the parsing libraries through geoip-lite's own module resolution
-// rather than declaring our own copies. geoip-lite pins ip-address at 5.x,
-// whose startAddress().bigInteger() API was removed in later majors -- taking
-// its resolution guarantees we compute ranges exactly the way its own updatedb
-// would, so the .dat files we emit match what its reader expects.
+// rather than declaring our own copies, so that we compute ranges with the same
+// version its own updatedb does, and the .dat files match what its reader
+// expects.
 var geoipRequire;
 try {
   geoipRequire = createRequire(require.resolve('geoip-lite'));
@@ -178,8 +177,8 @@ var writeDat = async function(src, dest, lookup, v6) {
       for (i = 0; i < eip.length; i++) b.writeUInt32BE(eip[i], 16 + (i * 4));
     } else {
       range = new Address4(fields[0]);
-      b.writeUInt32BE(parseInt(range.startAddress().bigInteger(), 10), 0);
-      b.writeUInt32BE(parseInt(range.endAddress().bigInteger(), 10), 4);
+      b.writeUInt32BE(Number(range.startAddress().bigInt()), 0);
+      b.writeUInt32BE(Number(range.endAddress().bigInt()), 4);
     }
 
     b.write(cc, size - 2);
@@ -195,6 +194,16 @@ var writeDat = async function(src, dest, lookup, v6) {
   console.log('[build-geoip] wrote ' + path.relative(process.cwd(), dest) +
     ' (' + written + ' ranges, ' + skipped + ' skipped for no country)');
 };
+
+// If something never calls back, Node quietly exits with a success code. That
+// happened when Node 26 broke the old unzipping library.
+var finished = false;
+process.on('exit', function(code) {
+  if (code === 0 && !finished) {
+    console.error('[build-geoip] stopped before finishing');
+    process.exitCode = 1;
+  }
+});
 
 var main = async function() {
   var zipPath = process.argv[2];
@@ -250,6 +259,7 @@ var main = async function() {
     process.exit(1);
   }
 
+  finished = true;
   console.log('[build-geoip] done. Upload with:');
   console.log('  aws s3 cp data/geoip-country.dat  s3://isitchristmas/');
   console.log('  aws s3 cp data/geoip-country6.dat s3://isitchristmas/');

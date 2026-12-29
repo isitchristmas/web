@@ -74,15 +74,9 @@ gitignored, built from paid Maxmind data, and fetched from a private S3 bucket
 at build time by `scripts/fetch-geoip.js`. `scripts/build-geoip.js` rebuilds
 them from a Maxmind CSV zip. See `data/README.md`.
 
-`geoip-lite` is pinned to `^1.3.5` deliberately. 2.x is available, but the
-`.dat` files sitting in S3 were built for 1.x, so upgrading means rebuilding
-and re-uploading them first.
-
-`npm audit` flags `ip-address`, a geoip-lite dependency, and nothing else.
-They aren't reachable here: `ip-address` appears nowhere in geoip-lite's
-runtime lookup path (`lib/`), only in its update script, which we don't use --
-`scripts/build-geoip.js` replaced it, and it parses trusted Maxmind CSVs at
-build time rather than anything user-supplied.
+geoip-lite 1.x and 2.x read the same country `.dat` files, so upgrading or
+rolling back between them doesn't need a rebuild. Before moving to a later major
+version, compare lookups against the files in S3, and run `npm run build:geoip`.
 
 ## Deployment
 

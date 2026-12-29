@@ -60,10 +60,12 @@ instructions to run a local static file server) and could only be pointed at a
 different dataset by editing it in place.
 
 It resolves `ip-address` and `yauzl` through geoip-lite's own module
-resolution rather than declaring separate copies. geoip-lite pins `ip-address`
-at 5.x, whose `startAddress().bigInteger()` API was removed in later majors, so
-borrowing its resolution keeps the range math identical to what its reader
-expects.
+resolution rather than declaring separate copies, so the range math matches what
+its reader expects.
+
+Files built before geoip-lite 2 (December 2026) have the wrong range for a
+handful of IPv6 blocks, because of a bug in the older `ip-address`. The next
+rebuild fixes that.
 
 Blocks with no `geoname_id` are skipped, matching upstream behavior. Those rows
 usually carry a `registered_country_geoname_id` instead; falling back to it
