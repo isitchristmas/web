@@ -100,6 +100,12 @@ module.exports = function(app, config, findCountry) {
         res.json({christmases: christmasesFor(country, timezone)})
     });
 
+    // for the routes below, which expect a body
+    router.use(function(req, res, next) {
+        req.body = req.body || {};
+        next();
+    });
+
     router.get('/test', function(req, res) {
         res.send("The API is alive!");
     });

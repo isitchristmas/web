@@ -9,7 +9,7 @@ front end. There's no front-end build step.
 
 ## Running it locally
 
-You'll need Node 22.
+You'll need Node 26.
 
 ```bash
 npm install

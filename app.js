@@ -77,7 +77,8 @@ var findCountry = function(req) {
 /** configuration **/
 
 var express = require('express'),
-    dateFormat = require('dateformat'),
+    http = require('http'),
+    dateFormat = require('dateformat').default, // an ES module
     Christmas = require("./public/js/christmas"); // re-use christmas.js
 
 var app = express(),
@@ -112,17 +113,12 @@ app.enable('trust proxy')
   .engine('.html', require('ejs').__express)
   .use(require('serve-favicon')(__dirname + '/public/favicon.ico'))
   .use(express.static(__dirname + '/public'))
-  .use(require('body-parser').json())
+  .use(express.json())
   .use(function(req,res,next){
     res.locals.req = req;
     next();
   })
   .set('port', parseInt(process.env.PORT || portArgument() || config.port, 10));
-
-if (app.get('env') == "development")
-  app.use(require('errorhandler')({dumpExceptions: true, showStack: true}))
-else
-  app.use(require('errorhandler')())
 
 // small app
 app.get('/', index);
@@ -133,6 +129,20 @@ app.use('/api', require('./api')(app, config, findCountry));
 
 // mount the MCP server
 app.all('/mcp', require('./mcp'));
+
+// error handlers have to come after everything else
+if (app.get('env') == "development")
+  app.use(require('errorhandler')());
+else
+  app.use(function(err, req, res, next) {
+    if (res.headersSent) return next(err);
+
+    // only log our own mistakes. a bad request's error can quote what was sent
+    var status = err.status || 500;
+    if (status >= 500) console.error(err.stack || err);
+
+    res.status(status).type('text').send(http.STATUS_CODES[status]);
+  });
 
 app.listen(app.get('port'), function() {
   console.log("Express %s server listening on port %s", app.get('env'), app.get('port'));

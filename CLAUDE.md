@@ -78,7 +78,7 @@ them from a Maxmind CSV zip. See `data/README.md`.
 `.dat` files sitting in S3 were built for 1.x, so upgrading means rebuilding
 and re-uploading them first.
 
-`npm audit` reports three advisories in `ip-address`, a geoip-lite dependency.
+`npm audit` flags `ip-address`, a geoip-lite dependency, and nothing else.
 They aren't reachable here: `ip-address` appears nowhere in geoip-lite's
 runtime lookup path (`lib/`), only in its update script, which we don't use --
 `scripts/build-geoip.js` replaced it, and it parses trusted Maxmind CSVs at
@@ -138,5 +138,8 @@ a log drain, happen outside this repo.
   the US, so production sets `TZ`.
 - The site is switched on and off each year by commits to `views/index.html`
   (the `setTimers()` and `connect(url)` calls at the bottom).
+- In production, the error handler in `app.js` sends only a short status message,
+  and logs only 500s. Errors about bad requests can quote what was sent, which
+  the privacy policy says isn't logged.
 - Run `git fetch` and compare with `origin/master` before branching or
   deploying. A stale local `master` once nearly shipped without 18 commits.
